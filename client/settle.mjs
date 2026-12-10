@@ -69,7 +69,7 @@ export function genesisFromWitness(tx, previous, expectedMint) {
   );
   const derived = payments.p2tr({ witness, network: networks.testnet });
   ensure(
-    previous.outs[input.index] && Buffer.from(derived.output).equals(previous.outs[input.index].script),
+    previous.outs[input.index] && Buffer.compare(derived.output, previous.outs[input.index].script) === 0,
     'Inscription script does not match its funding output.',
   );
   const chunks = script.decompile(witness.at(-2)) ?? [];

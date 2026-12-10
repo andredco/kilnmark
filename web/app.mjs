@@ -1,3 +1,4 @@
+import { homePage, bindHome } from './home.mjs';
 import { stagePublicIssue, restorePublicStage } from './public-flow.mjs';
 import { showFinish, bindFinish } from './signet-flow.mjs';
 
@@ -11,6 +12,7 @@ let hasLoaded = false;
 let publicAnchor;
 let lastView = '';
 let issuanceMode;
+let disposeHome;
 
 const paths = {
   arrow: 'M4 12h15m-6-6 6 6-6 6',
@@ -87,7 +89,7 @@ function post(path, body) {
   });
 }
 function coin() {
-  return `<svg class="coin" aria-hidden="true" viewBox="0 0 50 50"><circle cx="25" cy="25" r="24" fill="#292b24"/><circle cx="25" cy="25" r="21.5" fill="none" stroke="#d9d6bc" stroke-width=".6" stroke-dasharray="1.2 1.1"/><circle cx="25" cy="25" r="18" fill="none" stroke="#b9b7a0" stroke-width=".55"/><path d="m13 21 12-6 12 6-12 6Zm1 5 11 5.5L36 26m-22 5 11 5.5L36 31" fill="none" stroke="#e6e1c5" stroke-width="2"/></svg>`;
+  return `<svg class="coin" aria-hidden="true" viewBox="0 0 50 50"><circle cx="25" cy="25" r="24" fill="#332419"/><circle cx="25" cy="25" r="21.5" fill="none" stroke="#edb478" stroke-width=".6" stroke-dasharray="1.2 1.1"/><circle cx="25" cy="25" r="18" fill="none" stroke="#aa6f37" stroke-width=".55"/><path d="m13 21 12-6 12 6-12 6Zm1 5 11 5.5L36 26m-22 5 11 5.5L36 31" fill="none" stroke="#ffb85e" stroke-width="2"/></svg>`;
 }
 function head(kicker, title, description) {
   return `<header class="content-top"><a class="crumb" href="#/">${icon('back')} Launchpad</a><div class="eyebrow">${kicker}</div><h1 class="title">${title}<span class="period">.</span></h1><p class="subtitle">${description}</p></header>`;
@@ -113,9 +115,11 @@ function anchorLink(full = false) {
   return `<aside class="anchor-note"><span class="stamp">Public checkpoint</span><div><p>The local reference replay is timestamped on Solana devnet.</p>${full ? `<code>SHA-256 · ${html(publicAnchor.sha256)}</code>` : ''}</div><a class="text-link" href="${html(publicAnchor.explorerUrl)}" target="_blank" rel="noopener">View devnet checkpoint ${icon('north')}</a></aside>`;
 }
 function home() {
-  return `<section class="hero"><div class="hero-copy"><div class="eyebrow">Bitcoin × Solana</div><h1>The inscription<br>launchpad<span class="period">.</span></h1><p class="lead">Launch a fixed-supply token across Bitcoin and Solana, with post-quantum ownership on the Bitcoin side.</p><div class="actions"><a class="btn primary" href="#/launch">Launch a token ${icon('arrow')}</a><a class="btn secondary" href="#/explore">Explore registry ${icon('north')}</a></div></div><figure class="plate"><div class="plate-pic"><img class="plate-image" src="./assets/kilnmark-die.jpg" width="1080" height="810" alt="Engraving of a layered minting die with a raised K on its milled face"><span class="corner-bottom" aria-hidden="true"></span><span class="plate-tag" aria-hidden="true">KM / 001</span></div><figcaption><span><b class="registration" aria-hidden="true">⊕</b> Fig. 01 &nbsp; Minting die</span><span>Foundry plate</span></figcaption></figure></section>
-  <section class="rail" aria-label="Kilnmark standard characteristics"><div>${icon('supply', 'rail-icon')}<span><span class="micro">Issuance</span><b>Fixed supply</b></span></div><div>${icon('route', 'rail-icon')}<span><span class="micro">Settlement</span><b>Solana → Bitcoin</b></span></div><div>${icon('lock', 'rail-icon')}<span><span class="micro">Ownership key</span><b>ML-DSA-44</b></span></div></section>
-  <section class="section"><div class="section-head"><h2>Issue registry</h2><a class="inline" href="#/explore">View registry ${icon('arrow')}</a></div>${listRows([...issues.values()].slice(-3).reverse())}${anchorLink()}</section>`;
+  const row = issues.get('reference');
+  return homePage({
+    row, hasLoaded, html, icon, amount, evidenceLink,
+    registry: listRows([...issues.values()].slice(-3).reverse()),
+  });
 }
 function explore() {
   return (
@@ -234,7 +238,18 @@ function render(moveFocus = false) {
     finish: 'Finish an issue',
     missing: 'Page unavailable',
   };
-  root.innerHTML = content[type]();
+  disposeHome?.();
+  disposeHome = undefined;
+  if (lastView === 'home' && type === 'home') {
+    const update = document.createElement('template');
+    update.innerHTML = home();
+    for (const section of ['.replay-section', '.landing-registry']) {
+      root.querySelector(section).replaceWith(update.content.querySelector(section));
+    }
+  } else {
+    root.innerHTML = content[type]();
+  }
+  if (type === 'home') disposeHome = bindHome(root);
   document.title = `${label[type]} — Kilnmark`;
   document.querySelectorAll('[data-nav]').forEach((a) => {
     const active = (type === 'launch' ? 'home' : type === 'issue' ? 'explore' : type) === a.dataset.nav;
@@ -471,15 +486,19 @@ function bindVerify() {
     if (!row) return;
     const button = form.querySelector('button');
     button.disabled = true;
+    out.setAttribute('aria-busy', 'true');
+    form.querySelector('select').disabled = true;
     out.textContent = 'Checking transaction evidence…';
     try {
       const result = status.canVerify
         ? await post('verify', { id: row.id })
         : await (await import('./verify-browser.mjs')).verifyExample(row.summaryUrl);
-      out.innerHTML = `<strong>${result.ok ? 'Verification passed' : 'Verification did not pass'}</strong><ul class="checks">${(result.checks || []).map((c) => `<li><span class="check">${c.passed ? '✓' : '×'}</span>${html(c.label)}</li>`).join('')}</ul>${result.error ? `<p>${html(result.error)}</p>` : ''}`;
+      out.innerHTML = `<strong>${result.ok ? 'Verification passed' : 'Verification did not pass'}</strong><ul class="checks">${(result.checks || []).map((c) => `<li><span class="check" data-passed="${Boolean(c.passed)}">${c.passed ? '✓' : '×'}</span>${html(c.label)}</li>`).join('')}</ul>${result.error ? `<p>${html(result.error)}</p>` : ''}`;
     } catch (e) {
       out.textContent = `Could not verify this bundle. ${e.message}`;
     } finally {
+      out.setAttribute('aria-busy', 'false');
+      form.querySelector('select').disabled = false;
       button.disabled = false;
     }
   });

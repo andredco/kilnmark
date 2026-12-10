@@ -196,7 +196,7 @@ export function signSignetReveal(checkpoint, utxo, fundingHex) {
   check(parent.getId() === utxo.txid, 'Funding transaction ID differs from the selected outpoint.');
   const prevout = parent.outs[utxo.vout];
   check(
-    prevout && Buffer.from(prevout.script).equals(commit.scriptPubKey),
+    prevout && Buffer.compare(prevout.script, commit.scriptPubKey) === 0,
     'Funding does not pay this inscription commitment.',
   );
   check(

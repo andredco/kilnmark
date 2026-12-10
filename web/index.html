@@ -3,16 +3,17 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f7f5ed" />
+    <meta name="theme-color" content="#0e0e10" />
     <meta
       name="description"
       content="Launch and inspect Kilnmark inscription tokens. A single supply across Bitcoin and Solana, with independently verifiable transaction records."
     />
     <title>Kilnmark — Inscription launchpad</title>
     <link rel="icon" href="./assets/mark.svg" type="image/svg+xml" />
-    <link rel="preload" href="./assets/fonts/display.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="./assets/fonts/sans.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="./assets/fonts/zalando-sans-expanded-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="./assets/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./home.css" />
     <script type="module" src="./app.mjs"></script>
   </head>
   <body>
@@ -23,8 +24,10 @@
           ><img alt="" width="38" height="38" src="./assets/mark.svg" /><span>Kilnmark</span></a
         >
         <nav aria-label="Main">
-          <a data-nav="home" href="#/">Launchpad</a><a data-nav="explore" href="#/explore">Registry</a
-          ><a data-nav="protocol" href="#/protocol">Protocol</a>
+          <a data-nav="home" href="#/">Launchpad</a>
+          <a data-nav="explore" href="#/explore">Registry</a>
+          <a data-nav="settle" href="#/settle">Settle</a>
+          <a data-nav="verify" href="#/verify">Verify</a>
         </nav>
         <a
           class="source"
@@ -42,7 +45,7 @@
       <main id="content" tabindex="-1"></main>
       <footer>
         <a class="wordmark" href="#/">Kilnmark</a><span class="micro">Open-source token standard</span
-        ><a class="footlink" href="#/verify">Verify an issue <span aria-hidden="true">↗</span></a>
+        ><a class="footlink" href="#/protocol">Read the protocol <span aria-hidden="true">↗</span></a>
       </footer>
     </div>
   </body>

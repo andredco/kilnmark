@@ -2,13 +2,24 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createPrivateKey, createPublicKey, createHash } from 'node:crypto';
+import { registerHooks } from 'node:module';
 import { address, initEccLib, networks, payments, Transaction } from 'bitcoinjs-lib';
 import { Keypair, PublicKey } from '@solana/web3.js';
 import { decodeBurnCheckedInstruction } from '@solana/spl-token';
 import * as ecc from '@bitcoinerlab/secp256k1';
-import { createOwnerKey, genesisFromWitness, makeBurnTransaction, rawUnits } from '../client/settle.mjs';
-import { SIGNET_GENESIS, prepareSignet, signSignetReveal } from '../client/signet.mjs';
 import { keyFingerprint } from '../protocol/index.mjs';
+
+// Exercise the browser Buffer implementation against bitcoinjs-lib's plain Uint8Array scripts.
+const browserBuffer = registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier === 'buffer' && context.parentURL?.includes('/client/'))
+      return nextResolve('buffer/index.js', context);
+    return nextResolve(specifier, context);
+  },
+});
+const { createOwnerKey, genesisFromWitness, makeBurnTransaction, rawUnits } = await import('../client/settle.mjs');
+const { SIGNET_GENESIS, prepareSignet, signSignetReveal } = await import('../client/signet.mjs');
+browserBuffer.deregister();
 
 initEccLib(ecc);
 const fixture=JSON.parse(readFileSync(new URL('../public/evidence/replay.json',import.meta.url)));
