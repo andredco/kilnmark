@@ -6,12 +6,14 @@ export function sha256Hex(bytes) {
 
 export function isMlDsa44Key(der) {
   try {
-    const key = createPublicKey({key:der, format:'der', type:'spki'});
-    return key.asymmetricKeyType === 'ml-dsa-44' && key.export({format:'der',type:'spki'}).equals(der);
-  } catch { return false; }
+    const key = createPublicKey({ key: der, format: 'der', type: 'spki' });
+    return key.asymmetricKeyType === 'ml-dsa-44' && key.export({ format: 'der', type: 'spki' }).equals(der);
+  } catch {
+    return false;
+  }
 }
 
 export function verifyMlDsa44(der, message, signature) {
-  const key = createPublicKey({key:der, format:'der', type:'spki'});
+  const key = createPublicKey({ key: der, format: 'der', type: 'spki' });
   return verify(null, message, key, signature);
 }

@@ -29,6 +29,10 @@ The public publisher targets **Solana devnet and Bitcoin Signet**. It uses a pub
 ord --signet wallet inscribe --fee-rate 1 --file genesis.json
 ```
 
+The browser can also complete the Bitcoin inscription directly. It displays a Signet commitment address, the required amount, and a fee quote. After a confirmed funding output is selected, download the updated private recovery file before broadcasting. The reveal returns the remaining test sats to your chosen Signet address.
+
+Use **Registry** to look up a public inscription ID. **Move to Bitcoin** checks its confirmed Signet genesis and finalized devnet mint, then guides a holder through backing up the destination key, burning the selected amount and inscribing the claim.
+
 Set the fee rate to suit Signet conditions. The registry ships with the reference issue. A wallet's public launch has its own explorer receipts. Independent participants can index their chosen network pair with the commands in the [specification](protocol/SPEC.md).
 
 ## Run locally
