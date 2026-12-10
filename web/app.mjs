@@ -1,3 +1,5 @@
+import { mountFlowMotion } from './flow-motion.mjs';
+import { bindReplay } from './replay.mjs';
 import { homePage, bindHome } from './home.mjs';
 import { stagePublicIssue, restorePublicStage } from './public-flow.mjs';
 import { showFinish, bindFinish } from './signet-flow.mjs';
@@ -13,6 +15,7 @@ let publicAnchor;
 let lastView = '';
 let issuanceMode;
 let disposeHome;
+let disposeReplay;
 
 const paths = {
   arrow: 'M4 12h15m-6-6 6 6-6 6',
@@ -238,8 +241,8 @@ function render(moveFocus = false) {
     finish: 'Finish an issue',
     missing: 'Page unavailable',
   };
-  disposeHome?.();
-  disposeHome = undefined;
+  disposeReplay?.();
+  disposeReplay = undefined;
   if (lastView === 'home' && type === 'home') {
     const update = document.createElement('template');
     update.innerHTML = home();
@@ -247,9 +250,15 @@ function render(moveFocus = false) {
       root.querySelector(section).replaceWith(update.content.querySelector(section));
     }
   } else {
+    disposeHome?.();
+    disposeHome = undefined;
     root.innerHTML = content[type]();
+    if (type === 'home') disposeHome = bindHome(root);
   }
-  if (type === 'home') disposeHome = bindHome(root);
+  if (type === 'home') {
+    disposeReplay = bindReplay(root);
+    root.querySelector('[data-watch]').disabled = !issues.has('reference');
+  }
   document.title = `${label[type]} — Kilnmark`;
   document.querySelectorAll('[data-nav]').forEach((a) => {
     const active = (type === 'launch' ? 'home' : type === 'issue' ? 'explore' : type) === a.dataset.nav;
@@ -315,6 +324,7 @@ function render(moveFocus = false) {
     window.scrollTo(0, 0);
     root.focus({ preventScroll: true });
   }
+  mountFlowMotion(root, type, lastView !== type);
   lastView = type;
 }
 function download(filename, data) {
@@ -486,17 +496,21 @@ function bindVerify() {
     if (!row) return;
     const button = form.querySelector('button');
     button.disabled = true;
+    let checking = true;
     out.setAttribute('aria-busy', 'true');
     form.querySelector('select').disabled = true;
     out.textContent = 'Checking transaction evidence…';
     try {
       const result = status.canVerify
         ? await post('verify', { id: row.id })
-        : await (await import('./verify-browser.mjs')).verifyExample(row.summaryUrl);
+        : await (await import('./verify-browser.mjs')).verifyExample(row.summaryUrl, (message) => {
+            if (checking && out.isConnected) out.textContent = message;
+          });
       out.innerHTML = `<strong>${result.ok ? 'Verification passed' : 'Verification did not pass'}</strong><ul class="checks">${(result.checks || []).map((c) => `<li><span class="check" data-passed="${Boolean(c.passed)}">${c.passed ? '✓' : '×'}</span>${html(c.label)}</li>`).join('')}</ul>${result.error ? `<p>${html(result.error)}</p>` : ''}`;
     } catch (e) {
       out.textContent = `Could not verify this bundle. ${e.message}`;
     } finally {
+      checking = false;
       out.setAttribute('aria-busy', 'false');
       form.querySelector('select').disabled = false;
       button.disabled = false;
@@ -528,7 +542,7 @@ async function load() {
   }
   hasLoaded = true;
   if (['finish', 'settle', 'protocol'].includes(lastView)) return;
-  if (lastView === 'launch' && Array.from(root.querySelectorAll('input')).some((input) => input.value))
+  if (lastView === 'launch' && Array.from(root.querySelectorAll('#issue-form input[name]')).some((input) => input.value))
     return;
   if (lastView === 'explore' && document.querySelector('#search')?.value) {
     document.querySelector('#search').dispatchEvent(new Event('input'));

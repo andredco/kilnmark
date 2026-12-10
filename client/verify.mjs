@@ -254,23 +254,31 @@ export function verifyCheckpoint(archiveBytes, anchor, records) {
   return { label: 'Replay digest matches the signed public devnet checkpoint', passed: true };
 }
 
-export async function verifyExample(summaryUrl) {
+export async function verifyExample(summaryUrl, onProgress = () => {}) {
   const url = new URL(summaryUrl, location.href);
   async function load(path) {
     const response = await fetch(path, { cache: 'no-cache' });
     if (!response.ok) throw Error('Evidence download failed (' + response.status + ').');
     return response.json();
   }
+  onProgress('Reading the issue manifest…');
   const summary = await load(url);
+  const count = summary.transactions.length;
+  let received = 0;
+  onProgress(`Reading transaction records · 0 of ${count}`);
   const records = await Promise.all(
-    summary.transactions.map((tx) => {
+    summary.transactions.map(async (tx) => {
       if (!/^[\w-]+\.json$/.test(tx.file)) throw Error('Invalid evidence filename');
-      return load(new URL(tx.file, url));
+      const record = await load(new URL(tx.file, url));
+      onProgress(`Reading transaction records · ${++received} of ${count}`);
+      return record;
     }),
   );
+  onProgress('Checking chain signatures and replaying balances…');
   const result = verifyRecords(summary, records);
   if (result.ok && url.pathname.endsWith('/evidence/summary.json')) {
     try {
+      onProgress('Comparing the replay digest with the devnet checkpoint…');
       const archiveResponse = await fetch(new URL('replay.json', url), { cache: 'no-cache' });
       if (!archiveResponse.ok) throw Error('Missing replay archive.');
       result.checks.push(
