@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.kilnmark/
+.DS_Store
+*.log
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+test-ledger/
