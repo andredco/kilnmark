@@ -278,3 +278,14 @@
   padding: 12px;
   background: var(--bg);
 }
+@media (max-width: 720px) {
+  .mast nav { overflow: clip; }
+}
+@media (max-width: 480px) {
+  .mn-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 16px;
+  }
+  .mn-tabs a { display: flex; align-items: center; min-height: 42px; }
+}

@@ -23,6 +23,14 @@ The manifest is a flat JSON object. Sort its keys lexicographically and encode w
 
 The Bitcoin owner receives `cap − solanaAllocation` upon a valid genesis. The DBC base vault receives `solanaAllocation` units at mint time. Positions, fee arrangements, buys, sells and liquidity migrations can redistribute those units. Ordinary SPL burns can lower circulating supply. The verifier reports the genesis split and the observed SPL supply separately.
 
+## Wallet approval and recovery
+
+An operator must fund and deploy the DBC template, verify its configuration and publish its account address and digest in Kilnmark. Once that template is enabled, a creator connects their signing wallet, downloads the unencrypted Bitcoin-side owner-key backup, and reviews the exact Solana transaction. The review includes the WBTC first-buy input, minimum token output, trading fee, pool fee, network fee and simulated net SOL debit including rent. The exact unsigned transaction is downloadable. The mint signer and ML-DSA private key are generated locally.
+
+Wallet approval signs the reviewed message, including the fresh mint signature. The app saves the signed wire transaction before submitting. Following an ambiguous RPC response the signing browser can inspect the signature and retry the same bytes while the blockhash remains valid. A downloaded signed recovery file can be inspected on another device. It can authorize submission of those signed bytes until expiry and should be kept private until finalization.
+
+After finalized execution the app checks the DBC initialization against its original commitment, reports the wallet’s observed WBTC and project-token movements, and provides the canonical inscription JSON. The creator pays a Bitcoin mainnet miner fee in a Bitcoin wallet or inscription service and returns the resulting inscription ID to the verifier. A finalized Solana transaction alone has no Bitcoin inscription ID.
+
 ## Evidence
 
 The verifier checks the Bitcoin transaction Merkle path and the block's proof of work. It requires six confirmations, corroboration of the active block hash from a second explorer, and a locally verified BIP141 coinbase witness commitment covering the reveal. The supported envelope must come from a Taproot spend. Active chain selection depends on the public services. Six confirmations are the reference application's acceptance threshold.
