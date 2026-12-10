@@ -10,6 +10,11 @@ await mkdir('dist', { recursive: true });
 await cp('web', 'dist', { recursive: true });
 await build({
   entryPoints: {
+    'mainnet-bitcoin': 'mainnet/bitcoin.mjs',
+    'meteora-mainnet': 'mainnet/meteora.mjs',
+    'issuer-mainnet': 'mainnet/issuer.mjs',
+    'profile-mainnet': 'mainnet/profile.mjs',
+    'timestamp-mainnet': 'mainnet/timestamp.mjs',
     'verify-browser': 'client/verify.mjs',
     'publish-browser': 'client/publish.mjs',
     'signet-browser': 'client/signet.mjs',

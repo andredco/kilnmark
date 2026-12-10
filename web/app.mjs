@@ -1,3 +1,4 @@
+import { mainnetPage, bindMainnetPage } from './mainnet-ui.mjs';
 import { mountFlowMotion } from './flow-motion.mjs';
 import { bindReplay } from './replay.mjs';
 import { homePage, bindHome } from './home.mjs';
@@ -12,6 +13,8 @@ const issues = new Map();
 const status = { canLaunch: false, canVerify: false };
 let hasLoaded = false;
 let publicAnchor;
+const mainnetRoutes = ['mainnet', 'terminal', 'markets', 'mainnet-proof'];
+let disposeMainnet;
 let lastView = '';
 let issuanceMode;
 let disposeHome;
@@ -129,9 +132,9 @@ function explore() {
     head(
       'Public register',
       'Issue registry',
-      'Browse token issues, inspect their supply and follow each transaction back to its evidence.',
+      'Browse the reference and test issues, or inspect a mainnet registration using its Bitcoin inscription ID.',
     ) +
-    `<label class="field-label" for="search">Find an issue</label><div class="search-wrap">${icon('search')}<input class="search" type="search" id="search" placeholder="Search by token, symbol or transaction ID" autocomplete="off"></div><div class="all-table" id="results">${listRows([...issues.values()].reverse())}</div><form class="paper-panel public-lookup" id="lookup-form"><h2>Look up a public issue</h2><p>Inspect a Kilnmark genesis inscription on Bitcoin Signet and its matching Solana devnet launch.</p><div class="field"><label for="lookup-id">Signet inscription ID</label><div class="lookup-input"><input id="lookup-id" placeholder="Transaction ID followed by i0" required spellcheck="false" autocomplete="off"><button class="btn secondary" type="submit">Look up ${icon('arrow')}</button></div></div><div id="lookup-status" class="status" role="status"></div></form>`
+    `<div class="registry-mainnet"><a class="text-link" href="#/mainnet-proof">Verify a mainnet inscription</a></div><label class="field-label" for="search">Find an issue</label><div class="search-wrap">${icon('search')}<input class="search" type="search" id="search" placeholder="Search by token, symbol or transaction ID" autocomplete="off"></div><div class="all-table" id="results">${listRows([...issues.values()].reverse())}</div><form class="paper-panel public-lookup" id="lookup-form"><h2>Look up a public issue</h2><p>Inspect a Kilnmark genesis inscription on Bitcoin Signet and its matching Solana devnet launch.</p><div class="field"><label for="lookup-id">Signet inscription ID</label><div class="lookup-input"><input id="lookup-id" placeholder="Transaction ID followed by i0" required spellcheck="false" autocomplete="off"><button class="btn secondary" type="submit">Look up ${icon('arrow')}</button></div></div><div id="lookup-status" class="status" role="status"></div></form>`
   );
 }
 function launch() {
@@ -208,12 +211,13 @@ function render(moveFocus = false) {
   } catch {
     id = '';
   }
-  const type = ['home', 'launch', 'explore', 'issue', 'verify', 'protocol', 'finish', 'settle'].includes(
+  const type = ['home', 'launch', 'explore', 'issue', 'verify', 'protocol', 'finish', 'settle', ...mainnetRoutes].includes(
     route,
   )
     ? route
     : 'missing';
   const content = {
+    ...Object.fromEntries(mainnetRoutes.map(r => [r, () => mainnetPage(r)])),
     home,
     launch,
     explore,
@@ -231,6 +235,7 @@ function render(moveFocus = false) {
       head('Navigation', 'Page unavailable', 'Open the launchpad or registry using the navigation above.'),
   };
   const label = {
+    mainnet: 'Prepare a mainnet launch', terminal: 'Bitcoin terminal', markets: 'WBTC markets', 'mainnet-proof': 'Verify a mainnet launch',
     home: 'Inscription launchpad',
     explore: 'Issue registry',
     launch: 'Launch a token',
@@ -241,6 +246,8 @@ function render(moveFocus = false) {
     finish: 'Finish an issue',
     missing: 'Page unavailable',
   };
+  disposeMainnet?.();
+  disposeMainnet = undefined;
   disposeReplay?.();
   disposeReplay = undefined;
   if (lastView === 'home' && type === 'home') {
@@ -259,6 +266,7 @@ function render(moveFocus = false) {
     disposeReplay = bindReplay(root);
     root.querySelector('[data-watch]').disabled = !issues.has('reference');
   }
+  if (mainnetRoutes.includes(type)) disposeMainnet = bindMainnetPage(root, type, id);
   document.title = `${label[type]} — Kilnmark`;
   document.querySelectorAll('[data-nav]').forEach((a) => {
     const active = (type === 'launch' ? 'home' : type === 'issue' ? 'explore' : type) === a.dataset.nav;
@@ -541,7 +549,7 @@ async function load() {
     );
   }
   hasLoaded = true;
-  if (['finish', 'settle', 'protocol'].includes(lastView)) return;
+  if (['finish', 'settle', 'protocol', ...mainnetRoutes].includes(lastView)) return;
   if (lastView === 'launch' && Array.from(root.querySelectorAll('#issue-form input[name]')).some((input) => input.value))
     return;
   if (lastView === 'explore' && document.querySelector('#search')?.value) {
